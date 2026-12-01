@@ -4,9 +4,9 @@ Biblioteca .NET 8 compartilhada pelos serviços do sistema FIAP X. Pacote NuGet 
 
 Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
-## Conteúdo (planejado)
+## Conteúdo
 
-- Contratos de eventos de integração (envelope camelCase; catálogo em `docs/eventos/`)
+- Contratos de eventos de integração (envelope camelCase; catálogo em [`docs/eventos/`](https://github.com/fiap-x-vcosta/docs/tree/main/eventos)): `upload-video-atualizado`, `processamento-video-atualizado`, `cancelamento-solicitado`
 - Pub/Sub (`IPubSubTransport`, publisher, worker) com propagação Datadog.Trace
 - Problem Details (BCL + mapeamentos extras no host)
 - `X-Service-Key` (`ServiceAuth:Key`)
