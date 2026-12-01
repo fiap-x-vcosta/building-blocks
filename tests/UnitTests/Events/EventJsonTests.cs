@@ -69,16 +69,15 @@ public class EventJsonTests
     [Fact]
     public void Serialize_UploadPersistenciaSucesso_IncludesSignedReadUrl()
     {
-        var envelope = CreateEnvelope(
-            EventTypes.UploadVideoAtualizado,
-            new UploadVideoAtualizadoData
-            {
-                VideoId = VideoId,
-                UserId = UserId,
-                Etapa = UploadEtapa.Persistencia,
-                Resultado = UploadResultado.Sucesso,
-                SignedReadUrl = "https://storage.example/object?X-Goog-Signature=abc"
-            });
+        var payload = new UploadVideoAtualizadoData
+        {
+            VideoId = VideoId,
+            UserId = UserId,
+            Etapa = UploadEtapa.Persistencia,
+            Resultado = UploadResultado.Sucesso,
+            SignedReadUrl = "https://storage.example/object?X-Goog-Signature=abc"
+        };
+        var envelope = CreateEnvelope(EventTypes.UploadVideoAtualizado, payload);
 
         using var document = JsonDocument.Parse(EventJson.Serialize(envelope));
         var data = document.RootElement.GetProperty("data");
@@ -88,6 +87,9 @@ public class EventJsonTests
         Assert.Equal(
             "https://storage.example/object?X-Goog-Signature=abc",
             data.GetProperty("signedReadUrl").GetString());
+        Assert.Equal(
+            "https://storage.example/object?X-Goog-Signature=abc",
+            payload.SignedReadUrl);
         Assert.False(data.TryGetProperty("motivo", out _));
     }
 
@@ -109,9 +111,12 @@ public class EventJsonTests
 
         Assert.NotNull(result);
         Assert.Equal(envelope.EventId, result.EventId);
+        Assert.Equal(VideoId, result.Data.VideoId);
+        Assert.Equal(UserId, result.Data.UserId);
         Assert.Equal(UploadEtapa.Persistencia, result.Data.Etapa);
         Assert.Equal(UploadResultado.Falha, result.Data.Resultado);
         Assert.Equal("falha ao gravar no frio", result.Data.Motivo);
+        Assert.Null(result.Data.SignedReadUrl);
     }
 
     [Fact]
@@ -191,6 +196,8 @@ public class EventJsonTests
         var result = EventJson.Deserialize<ProcessamentoVideoAtualizadoData>(EventJson.Serialize(envelope));
 
         Assert.NotNull(result);
+        Assert.Equal(VideoId, result.Data.VideoId);
+        Assert.Equal(UserId, result.Data.UserId);
         Assert.Equal(ProcessamentoStatus.Cancelado, result.Data.Status);
         Assert.Null(result.Data.Motivo);
         Assert.Null(result.Data.ZipObjectKey);

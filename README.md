@@ -1,6 +1,13 @@
 # building-blocks
 
-Biblioteca .NET 8 compartilhada pelos serviços do sistema FIAP X. Pacote NuGet `building-blocks` publicado no GitHub Packages da org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta).
+[![Quality Gate](https://sonarcloud.io/api/project_badges/quality_gate?project=fiap-x-vcosta_building-blocks)](https://sonarcloud.io/summary/new_code?id=fiap-x-vcosta_building-blocks)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=fiap-x-vcosta_building-blocks&metric=coverage)](https://sonarcloud.io/summary/new_code?id=fiap-x-vcosta_building-blocks)
+[![Reliability](https://sonarcloud.io/api/project_badges/measure?project=fiap-x-vcosta_building-blocks&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=fiap-x-vcosta_building-blocks)
+[![Security](https://sonarcloud.io/api/project_badges/measure?project=fiap-x-vcosta_building-blocks&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=fiap-x-vcosta_building-blocks)
+[![Maintainability](https://sonarcloud.io/api/project_badges/measure?project=fiap-x-vcosta_building-blocks&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=fiap-x-vcosta_building-blocks)
+[![Duplications](https://sonarcloud.io/api/project_badges/measure?project=fiap-x-vcosta_building-blocks&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=fiap-x-vcosta_building-blocks)
+
+Biblioteca .NET 8 compartilhada pelos serviços do sistema FIAP X. Pacote NuGet `building-blocks` (versão `1.0.0`) publicado no GitHub Packages da org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta).
 
 Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
@@ -63,6 +70,26 @@ Configuração aberta a novos schemes (ex. `Admin`) sem mudar o loop de registro
 
 Policy: `UsuarioJwt` (ou `AuthPolicies.ForScheme("Admin")` → `AdminJwt`). Claim canônico do usuário: `sub`.
 
+## Docker build com secret mount
+
+No `Dockerfile` do serviço, monte o PAT só no restore (BuildKit):
+
+```dockerfile
+# syntax=docker/dockerfile:1
+RUN --mount=type=secret,id=nuget_token \
+    dotnet nuget update source github \
+      --username SEU_USUARIO_GITHUB \
+      --password-stdin \
+      --store-password-in-clear-text < /run/secrets/nuget_token \
+ && dotnet restore
+```
+
+```bash
+DOCKER_BUILDKIT=1 docker build \
+  --secret id=nuget_token,env=NUGET_AUTH_TOKEN \
+  -t meu-servico .
+```
+
 ## Cobertura
 
 ```bash
@@ -79,5 +106,7 @@ Gate: ≥ 80% line e branch.
 
 ## CI / publish
 
-- `CI`: InspectCode (warning = falha), unitários + Coverlet 80, SonarCloud (`fiap-x-vcosta_building-blocks`) — workflows em PRs posteriores
-- `Publish` (push em `main`): `dotnet pack` + push para GitHub Packages
+- `CI`: InspectCode (warning = falha), unitários + Coverlet 80, SonarCloud (`fiap-x-vcosta_building-blocks`)
+- `Publish` (push em `main`): `dotnet pack` + push para GitHub Packages; se a versão `1.0.0` já existir, o job termina verde
+
+Este repositório **não** consome os reusables de [`actions`](https://github.com/fiap-x-vcosta/actions).
