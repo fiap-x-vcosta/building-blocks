@@ -35,6 +35,10 @@ dotnet restore
 
 O `nuget.config` deste repositório já define o mapping: `building-blocks` só no feed `github`; demais pacotes em `nuget.org`.
 
+`GooglePubSubTransport` usa `EmulatorDetection.EmulatorOrProduction`: com `PUBSUB_EMULATOR_HOST` aponta para o emulador; sem a variável, usa a GCP.
+
+`EventPublisher` propaga automaticamente os atributos de filtro `etapa`, `resultado` e `status` a partir do `data` (além de `eventType` e do carrier Datadog). Outbox/inbox permanece nos serviços ([ADR 003](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/003-outbox-inbox.md)).
+
 ## Cobertura
 
 ```bash
