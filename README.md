@@ -39,6 +39,30 @@ O `nuget.config` deste repositório já define o mapping: `building-blocks` só 
 
 `EventPublisher` propaga automaticamente os atributos de filtro `etapa`, `resultado` e `status` a partir do `data` (além de `eventType` e do carrier Datadog). Outbox/inbox permanece nos serviços ([ADR 003](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/003-outbox-inbox.md)).
 
+### JWT (scheme `Usuario`)
+
+Configuração aberta a novos schemes (ex. `Admin`) sem mudar o loop de registro:
+
+```json
+{
+  "Jwt": {
+    "DefaultScheme": "Usuario",
+    "Schemes": {
+      "Usuario": {
+        "Issuer": "https://autenticacao.exemplo",
+        "Audience": "fiap-x",
+        "JwksUrl": "https://autenticacao.exemplo/.well-known/jwks.json"
+      }
+    }
+  },
+  "ServiceAuth": {
+    "Key": "shared-service-key"
+  }
+}
+```
+
+Policy: `UsuarioJwt` (ou `AuthPolicies.ForScheme("Admin")` → `AdminJwt`). Claim canônico do usuário: `sub`.
+
 ## Cobertura
 
 ```bash
