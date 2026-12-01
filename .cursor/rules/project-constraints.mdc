@@ -1,0 +1,12 @@
+---
+description: Escopo da biblioteca compartilhada
+alwaysApply: true
+---
+
+# Restrições do projeto (`building-blocks`)
+
+- Escopo: biblioteca compartilhada pelos serviços — contratos de evento, worker Pub/Sub, propagação de trace, Problem Details, validação JWT/JWKS, `X-Service-Key` e logging JSON.
+- Não criar API web aqui.
+- Este repo **não** consome os reusables de `fiap-x-vcosta/actions` (CI/publish próprios).
+- README autocontido na org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta): sem referências a pastas fora do Git da org.
+- Proibida a string que combina o produto com “videos” em camel/kebab/snake. Preferir `fiap-x`, `processamento`, `midia`, `frames`.
