@@ -1,0 +1,11 @@
+---
+description: Nunca assumir contexto; perguntar antes de decisões ambíguas
+alwaysApply: true
+---
+
+# Contexto e perguntas
+
+- Nunca assumir requisitos ou trade-offs de um tipo público quando estiverem ambíguos.
+- Antes de mudar um tipo público que os serviços vão referenciar: explicitar a dúvida e perguntar.
+- Preferir 1–2 perguntas críticas por vez; propor opções concretas quando houver caminhos válidos distintos.
+- Canon de produto: [`fiap-x-vcosta/docs`](https://github.com/fiap-x-vcosta/docs). Decisões deste repo: README + ADRs em `docs/adrs/` quando existirem.
