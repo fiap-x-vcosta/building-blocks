@@ -11,6 +11,8 @@ test-results/
 coverage*.json
 coverage*.xml
 *.cobertura.xml
+inspectcode.sarif.json
+*.sln.DotSettings.user
 
 # IDE
 .vs/
