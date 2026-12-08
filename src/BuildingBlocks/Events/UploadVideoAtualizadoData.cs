@@ -13,4 +13,6 @@ public sealed class UploadVideoAtualizadoData
     public string? Motivo { get; init; }
 
     public string? SignedReadUrl { get; init; }
+
+    public int? TotalFrames { get; init; }
 }

@@ -67,7 +67,7 @@ public class EventJsonTests
     }
 
     [Fact]
-    public void Serialize_UploadPersistenciaSucesso_IncludesSignedReadUrl()
+    public void Serialize_UploadPersistenciaSucesso_IncludesSignedReadUrlAndTotalFrames()
     {
         var payload = new UploadVideoAtualizadoData
         {
@@ -75,7 +75,8 @@ public class EventJsonTests
             UserId = UserId,
             Etapa = UploadEtapa.Persistencia,
             Resultado = UploadResultado.Sucesso,
-            SignedReadUrl = "https://storage.example/object?X-Goog-Signature=abc"
+            SignedReadUrl = "https://storage.example/object?X-Goog-Signature=abc",
+            TotalFrames = 1000
         };
         var envelope = CreateEnvelope(EventTypes.UploadVideoAtualizado, payload);
 
@@ -90,6 +91,7 @@ public class EventJsonTests
         Assert.Equal(
             "https://storage.example/object?X-Goog-Signature=abc",
             payload.SignedReadUrl);
+        Assert.Equal(1000, data.GetProperty("totalFrames").GetInt32());
         Assert.False(data.TryGetProperty("motivo", out _));
     }
 

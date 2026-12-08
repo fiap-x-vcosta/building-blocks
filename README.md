@@ -7,7 +7,7 @@
 [![Maintainability](https://sonarcloud.io/api/project_badges/measure?project=fiap-x-vcosta_building-blocks&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=fiap-x-vcosta_building-blocks)
 [![Duplications](https://sonarcloud.io/api/project_badges/measure?project=fiap-x-vcosta_building-blocks&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=fiap-x-vcosta_building-blocks)
 
-Biblioteca .NET 8 compartilhada pelos serviços do sistema FIAP X. Pacote NuGet `building-blocks` (versão `1.0.0`) publicado no GitHub Packages da org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta).
+Biblioteca .NET 8 compartilhada pelos serviços do sistema FIAP X. Pacote NuGet `building-blocks` (versão `1.1.0`) publicado no GitHub Packages da org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta).
 
 Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
@@ -36,7 +36,7 @@ dotnet nuget add source https://nuget.pkg.github.com/fiap-x-vcosta/index.json \
 3. No projeto consumidor (com `nuget.config` mapeando `building-blocks` → `github`):
 
 ```bash
-dotnet add package building-blocks --version 1.0.0
+dotnet add package building-blocks --version 1.1.0
 dotnet restore
 ```
 
@@ -107,6 +107,6 @@ Gate: ≥ 80% line e branch.
 ## CI / publish
 
 - `CI`: InspectCode (warning = falha), unitários + Coverlet 80, SonarCloud (`fiap-x-vcosta_building-blocks`)
-- `Publish` (push em `main`): `dotnet pack` + push para GitHub Packages; se a versão `1.0.0` já existir, o job termina verde
+- `Publish` (push em `main`): `dotnet pack` + push para GitHub Packages; se a versão já existir, o job termina verde
 
 Este repositório **não** consome os reusables de [`actions`](https://github.com/fiap-x-vcosta/actions).
