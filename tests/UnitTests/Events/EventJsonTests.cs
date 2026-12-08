@@ -92,6 +92,7 @@ public class EventJsonTests
             "https://storage.example/object?X-Goog-Signature=abc",
             payload.SignedReadUrl);
         Assert.Equal(1000, data.GetProperty("totalFrames").GetInt32());
+        Assert.Equal(1000, payload.TotalFrames);
         Assert.False(data.TryGetProperty("motivo", out _));
     }
 
