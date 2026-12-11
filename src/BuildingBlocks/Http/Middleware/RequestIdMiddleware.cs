@@ -1,3 +1,5 @@
+using BuildingBlocks.Http.Correlation;
+using BuildingBlocks.Http.Logging;
 using Microsoft.AspNetCore.Http;
 using Serilog.Context;
 
@@ -9,16 +11,17 @@ public sealed class RequestIdMiddleware(RequestDelegate next)
 
     public async Task InvokeAsync(HttpContext context)
     {
-        var requestId = context.Request.Headers[HeaderName].FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(requestId))
+        var correlationId = context.Request.Headers[HeaderName].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(correlationId))
         {
-            requestId = Guid.NewGuid().ToString("N");
+            correlationId = Guid.NewGuid().ToString("N");
         }
 
-        context.TraceIdentifier = requestId;
-        context.Response.Headers[HeaderName] = requestId;
+        context.TraceIdentifier = correlationId;
+        context.Response.Headers[HeaderName] = correlationId;
 
-        using (LogContext.PushProperty("RequestId", requestId))
+        using (CorrelationContext.Begin(correlationId))
+        using (LogContext.PushProperty(LogPropertyNames.CorrelationId, correlationId))
         {
             await next(context);
         }

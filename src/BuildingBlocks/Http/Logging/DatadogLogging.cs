@@ -29,28 +29,32 @@ public static class DatadogLogging
         var apiKey = configuration["DD_API_KEY"];
         if (string.IsNullOrWhiteSpace(apiKey))
         {
-            Log.Information("DD_API_KEY ausente; sink Datadog de logs não será registrado");
+            Log.ForContext(LogPropertyNames.EventName, ObservabilityEventNames.ObservabilidadeSinkDatadogOmitido)
+                .Information("DD_API_KEY ausente; sink Datadog de logs não será registrado");
             return;
         }
 
         var service = configuration["DD_SERVICE"];
         if (string.IsNullOrWhiteSpace(service))
         {
-            Log.Warning("DD_SERVICE ausente; sink Datadog de logs não será registrado");
+            Log.ForContext(LogPropertyNames.EventName, ObservabilityEventNames.ObservabilidadeSinkDatadogOmitido)
+                .Warning("DD_SERVICE ausente; sink Datadog de logs não será registrado");
             return;
         }
 
         var env = configuration["DD_ENV"];
         if (string.IsNullOrWhiteSpace(env))
         {
-            Log.Warning("DD_ENV ausente; sink Datadog de logs não será registrado");
+            Log.ForContext(LogPropertyNames.EventName, ObservabilityEventNames.ObservabilidadeSinkDatadogOmitido)
+                .Warning("DD_ENV ausente; sink Datadog de logs não será registrado");
             return;
         }
 
         var intakeUrl = ResolveLogsIntakeUrl(configuration["DD_SITE"]);
         if (intakeUrl is null)
         {
-            Log.Warning("DD_SITE ausente; sink Datadog de logs não será registrado");
+            Log.ForContext(LogPropertyNames.EventName, ObservabilityEventNames.ObservabilidadeSinkDatadogOmitido)
+                .Warning("DD_SITE ausente; sink Datadog de logs não será registrado");
             return;
         }
 

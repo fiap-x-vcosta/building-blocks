@@ -47,6 +47,8 @@ public class EventSubscriptionWorkerTests
 
         Assert.Single(handler.Calls);
         Assert.Equal(VideoId, handler.Calls[0].Data.VideoId);
+        Assert.False(string.IsNullOrWhiteSpace(handler.Calls[0].CorrelationId));
+        Assert.Equal(EventVersions.Current, handler.Calls[0].Version);
         Assert.True(propagator.ConsumerScopeCalls >= 1);
     }
 
@@ -168,8 +170,9 @@ public class EventSubscriptionWorkerTests
         {
             EventId = Guid.NewGuid(),
             Type = EventTypes.ProcessamentoVideoAtualizado,
-            Version = 1,
+            Version = EventVersions.Current,
             OccurredAt = DateTimeOffset.UtcNow,
+            CorrelationId = "corr-mismatch",
             Data = new UploadVideoAtualizadoData
             {
                 VideoId = VideoId,

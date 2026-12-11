@@ -10,5 +10,7 @@ public sealed class EventEnvelope<TData>
 
     public required DateTimeOffset OccurredAt { get; init; }
 
+    public required string CorrelationId { get; init; }
+
     public required TData Data { get; init; }
 }

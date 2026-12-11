@@ -10,6 +10,7 @@ public class EventJsonTests
     private static readonly Guid UserId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1");
     private static readonly Guid EventId = Guid.Parse("3f1c2a0e-7b4d-4e2a-9c11-0a6b8d2e4f10");
     private const string OccurredAtIso = "2026-11-20T00:00:00Z";
+    private const string CorrelationId = "corr-demo-001";
 
     [Fact]
     public void Serialize_UploadTriagemSucesso_MatchesCatalogShape()
@@ -30,7 +31,8 @@ public class EventJsonTests
 
         Assert.Equal(EventId, root.GetProperty("eventId").GetGuid());
         Assert.Equal(EventTypes.UploadVideoAtualizado, root.GetProperty("type").GetString());
-        Assert.Equal(1, root.GetProperty("version").GetInt32());
+        Assert.Equal(EventVersions.Current, root.GetProperty("version").GetInt32());
+        Assert.Equal(CorrelationId, root.GetProperty("correlationId").GetString());
         Assert.Equal(
             OccurredAtIso,
             root.GetProperty("occurredAt").GetDateTimeOffset().UtcDateTime.ToString(
@@ -291,8 +293,9 @@ public class EventJsonTests
         {
             EventId = EventId,
             Type = type,
-            Version = 1,
+            Version = EventVersions.Current,
             OccurredAt = DateTimeOffset.Parse(OccurredAtIso, CultureInfo.InvariantCulture),
+            CorrelationId = CorrelationId,
             Data = data
         };
 }
