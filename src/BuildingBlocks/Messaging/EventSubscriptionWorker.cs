@@ -1,4 +1,6 @@
 using BuildingBlocks.Events;
+using BuildingBlocks.Http.Correlation;
+using BuildingBlocks.Http.Logging;
 using BuildingBlocks.Tracing;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -23,7 +25,13 @@ public sealed partial class EventSubscriptionWorker<TData>(
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                LogProcessingFailed(logger, message.Id, subscriptionId, ex);
+                using (LogEnrichment.Push(
+                           correlationId: TryGetCorrelationId(message.Attributes),
+                           eventName: ObservabilityEventNames.MensageriaMensagemProcessamentoFalhou))
+                {
+                    LogProcessingFailed(logger, message.Id, subscriptionId, ex);
+                }
+
                 await transport.NegativeAcknowledgeAsync(subscriptionId, message.Id, stoppingToken);
             }
         }
@@ -36,21 +44,50 @@ public sealed partial class EventSubscriptionWorker<TData>(
             message.Attributes);
 
         var envelope = EventJson.Deserialize<TData>(message.Data)
-            ?? throw new InvalidOperationException("Pub/Sub message body is not a valid event envelope.");
+            ?? throw new InvalidOperationException("Corpo da mensagem Pub/Sub não é um envelope de evento válido.");
 
         if (!string.Equals(envelope.Type, handler.EventType, StringComparison.Ordinal))
         {
             throw new InvalidOperationException(
-                $"Event type '{envelope.Type}' does not match handler '{handler.EventType}'.");
+                $"Tipo de evento '{envelope.Type}' não corresponde ao handler '{handler.EventType}'.");
         }
 
-        await handler.HandleAsync(envelope, cancellationToken);
+        var correlationId = ResolveCorrelationId(envelope, message.Attributes);
+
+        using (CorrelationContext.Begin(correlationId))
+        using (LogEnrichment.Push(correlationId: correlationId))
+        {
+            await handler.HandleAsync(envelope, cancellationToken);
+        }
+    }
+
+    private static string ResolveCorrelationId(
+        EventEnvelope<TData> envelope,
+        IDictionary<string, string> attributes)
+    {
+        if (!string.IsNullOrWhiteSpace(envelope.CorrelationId))
+        {
+            return envelope.CorrelationId;
+        }
+
+        return TryGetCorrelationId(attributes) ?? Guid.NewGuid().ToString("N");
+    }
+
+    private static string? TryGetCorrelationId(IDictionary<string, string> attributes)
+    {
+        if (attributes.TryGetValue(PubSubAttributeNames.CorrelationId, out var value)
+            && !string.IsNullOrWhiteSpace(value))
+        {
+            return value;
+        }
+
+        return null;
     }
 
     [LoggerMessage(
         EventId = 1,
         Level = LogLevel.Error,
-        Message = "Failed to process Pub/Sub message {MessageId} on {SubscriptionId}")]
+        Message = "Falha ao processar mensagem Pub/Sub {MessageId} na subscription {SubscriptionId}")]
     private static partial void LogProcessingFailed(
         ILogger logger,
         string messageId,

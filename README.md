@@ -7,7 +7,7 @@
 [![Maintainability](https://sonarcloud.io/api/project_badges/measure?project=fiap-x-vcosta_building-blocks&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=fiap-x-vcosta_building-blocks)
 [![Duplications](https://sonarcloud.io/api/project_badges/measure?project=fiap-x-vcosta_building-blocks&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=fiap-x-vcosta_building-blocks)
 
-Biblioteca .NET 8 compartilhada pelos serviços do sistema FIAP X. Pacote NuGet `building-blocks` (versão `1.1.0`) publicado no GitHub Packages da org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta).
+Biblioteca .NET 8 compartilhada pelos serviços do sistema FIAP X. Pacote NuGet `building-blocks` (versão `1.2.0`) publicado no GitHub Packages da org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta).
 
 Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
@@ -18,7 +18,9 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 - Problem Details (BCL + mapeamentos extras no host)
 - `X-Service-Key` (`ServiceAuth:Key`)
 - JWT RS256 (scheme `Usuario`; JWKS ou PEM pública)
-- Serilog compact + sink Datadog opcional; middleware `X-Request-Id`
+- Serilog compact + sink Datadog opcional; middleware `X-Request-Id` → log `correlationId`
+- Envelope de evento `version` **2** com `correlationId` (também atributo Pub/Sub); `EventPublisher` usa `EventVersions.Current`
+- Propagação `X-Request-Id` em `HttpClient` via `AddCorrelationIdPropagation()`; `LogEnrichment` / `CorrelationContext`
 
 ## Restore local
 
@@ -36,7 +38,7 @@ dotnet nuget add source https://nuget.pkg.github.com/fiap-x-vcosta/index.json \
 3. No projeto consumidor (com `nuget.config` mapeando `building-blocks` → `github`):
 
 ```bash
-dotnet add package building-blocks --version 1.1.0
+dotnet add package building-blocks --version 1.2.0
 dotnet restore
 ```
 
@@ -44,7 +46,7 @@ O `nuget.config` deste repositório já define o mapping: `building-blocks` só 
 
 `GooglePubSubTransport` usa `EmulatorDetection.EmulatorOrProduction`: com `PUBSUB_EMULATOR_HOST` aponta para o emulador; sem a variável, usa a GCP.
 
-`EventPublisher` propaga automaticamente os atributos de filtro `etapa`, `resultado` e `status` a partir do `data` (além de `eventType` e do carrier Datadog). Outbox/inbox permanece nos serviços ([ADR 003](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/003-outbox-inbox.md)).
+`EventPublisher` propaga automaticamente os atributos de filtro `etapa`, `resultado` e `status` a partir do `data` (além de `eventType`, `correlationId` e do carrier Datadog). Outbox/inbox permanece nos serviços ([ADR 003](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/003-outbox-inbox.md)).
 
 ### JWT (scheme `Usuario`)
 

@@ -1,4 +1,5 @@
 using BuildingBlocks.Events;
+using BuildingBlocks.Http.Correlation;
 using BuildingBlocks.Messaging;
 
 namespace UnitTests.Messaging;
@@ -33,14 +34,70 @@ public class EventPublisherTests
         var envelope = EventJson.Deserialize<UploadVideoAtualizadoData>(published[0].Data);
         Assert.NotNull(envelope);
         Assert.Equal(EventTypes.UploadVideoAtualizado, envelope.Type);
-        Assert.Equal(1, envelope.Version);
+        Assert.Equal(EventVersions.Current, envelope.Version);
+        Assert.False(string.IsNullOrWhiteSpace(envelope.CorrelationId));
         Assert.Equal(VideoId, envelope.Data.VideoId);
         Assert.Equal(EventTypes.UploadVideoAtualizado, published[0].Attributes["eventType"]);
+        Assert.Equal(envelope.CorrelationId, published[0].Attributes[PubSubAttributeNames.CorrelationId]);
         Assert.Equal("persistencia", published[0].Attributes["etapa"]);
         Assert.Equal("sucesso", published[0].Attributes["resultado"]);
         Assert.Equal(1, propagator.InjectCalls);
         Assert.Equal(TopicIds.UploadVideoAtualizado, propagator.LastInjectedTopicId);
         Assert.Equal("1", published[0].Attributes["x-datadog-trace-id"]);
+    }
+
+    [Fact]
+    public async Task PublishAsync_UsesCorrelationContext_WhenPresent()
+    {
+        const string expected = "corr-from-context";
+        var transport = new InMemoryPubSubTransport();
+        var publisher = new EventPublisher(transport, new RecordingTracePropagator());
+
+        using (CorrelationContext.Begin(expected))
+        {
+            await publisher.PublishAsync(
+                TopicIds.CancelamentoSolicitado,
+                EventTypes.CancelamentoSolicitado,
+                new CancelamentoSolicitadoData
+                {
+                    VideoId = VideoId,
+                    UserId = UserId,
+                    RequestedAt = DateTimeOffset.UtcNow
+                });
+        }
+
+        var published = transport.GetPublished(TopicIds.CancelamentoSolicitado);
+        var envelope = EventJson.Deserialize<CancelamentoSolicitadoData>(published[0].Data);
+        Assert.NotNull(envelope);
+        Assert.Equal(expected, envelope.CorrelationId);
+        Assert.Equal(expected, published[0].Attributes[PubSubAttributeNames.CorrelationId]);
+    }
+
+    [Fact]
+    public async Task PublishAsync_ExplicitCorrelationId_OverridesContext()
+    {
+        var transport = new InMemoryPubSubTransport();
+        var publisher = new EventPublisher(transport, new RecordingTracePropagator());
+
+        using (CorrelationContext.Begin("from-context"))
+        {
+            await publisher.PublishAsync(
+                TopicIds.CancelamentoSolicitado,
+                EventTypes.CancelamentoSolicitado,
+                new CancelamentoSolicitadoData
+                {
+                    VideoId = VideoId,
+                    UserId = UserId,
+                    RequestedAt = DateTimeOffset.UtcNow
+                },
+                EventVersions.Current,
+                "explicit-corr");
+        }
+
+        var published = transport.GetPublished(TopicIds.CancelamentoSolicitado);
+        var envelope = EventJson.Deserialize<CancelamentoSolicitadoData>(published[0].Data);
+        Assert.NotNull(envelope);
+        Assert.Equal("explicit-corr", envelope.CorrelationId);
     }
 
     [Fact]
