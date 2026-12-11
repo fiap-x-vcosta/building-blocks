@@ -83,9 +83,10 @@ public sealed partial class EventPublisher(
             return correlationId;
         }
 
-        if (!string.IsNullOrWhiteSpace(CorrelationContext.Current))
+        var fromContext = CorrelationContext.Current;
+        if (!string.IsNullOrWhiteSpace(fromContext))
         {
-            return CorrelationContext.Current!;
+            return fromContext;
         }
 
         return Guid.NewGuid().ToString("N");
