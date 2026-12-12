@@ -7,7 +7,7 @@
     <RootNamespace>BuildingBlocks</RootNamespace>
     <AssemblyName>building-blocks</AssemblyName>
     <PackageId>building-blocks</PackageId>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Authors>fiap-x-vcosta</Authors>
     <Description>Biblioteca compartilhada pelos serviços do FIAP X (contratos, Pub/Sub, HTTP, JWT, logging).</Description>
     <PackageTags>fiap-x;building-blocks</PackageTags>
