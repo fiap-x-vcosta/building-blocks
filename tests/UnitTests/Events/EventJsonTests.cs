@@ -97,6 +97,8 @@ public class EventJsonTests
             payload.SignedReadUrl);
         Assert.Equal(1000, data.GetProperty("totalFrames").GetInt32());
         Assert.Equal(1000, payload.TotalFrames);
+        Assert.Equal(125.5, payload.DuracaoSegundos);
+        Assert.Equal(10_485_760L, payload.TamanhoBytes);
         Assert.Equal(125.5, data.GetProperty("duracaoSegundos").GetDouble());
         Assert.Equal(10_485_760L, data.GetProperty("tamanhoBytes").GetInt64());
         Assert.False(data.TryGetProperty("motivo", out _));
