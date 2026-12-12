@@ -15,4 +15,8 @@ public sealed class UploadVideoAtualizadoData
     public string? SignedReadUrl { get; init; }
 
     public int? TotalFrames { get; init; }
+
+    public double? DuracaoSegundos { get; init; }
+
+    public long? TamanhoBytes { get; init; }
 }
