@@ -153,6 +153,26 @@ public class EventJsonTests
     }
 
     [Fact]
+    public void Serialize_ProcessamentoCriandoZip_MatchesCatalogShape()
+    {
+        var envelope = CreateEnvelope(
+            EventTypes.ProcessamentoVideoAtualizado,
+            new ProcessamentoVideoAtualizadoData
+            {
+                VideoId = VideoId,
+                UserId = UserId,
+                Status = ProcessamentoStatus.CriandoZip
+            });
+
+        using var document = JsonDocument.Parse(EventJson.Serialize(envelope));
+        var data = document.RootElement.GetProperty("data");
+
+        Assert.Equal("criandoZip", data.GetProperty("status").GetString());
+        Assert.False(data.TryGetProperty("zipObjectKey", out _));
+        Assert.False(data.TryGetProperty("motivo", out _));
+    }
+
+    [Fact]
     public void Serialize_ProcessamentoSucesso_IncludesZipObjectKey()
     {
         var envelope = CreateEnvelope(
