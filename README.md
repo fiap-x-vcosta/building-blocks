@@ -7,7 +7,7 @@
 [![Maintainability](https://sonarcloud.io/api/project_badges/measure?project=fiap-x-vcosta_building-blocks&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=fiap-x-vcosta_building-blocks)
 [![Duplications](https://sonarcloud.io/api/project_badges/measure?project=fiap-x-vcosta_building-blocks&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=fiap-x-vcosta_building-blocks)
 
-Biblioteca .NET 8 compartilhada pelos serviços do sistema FIAP X. Pacote NuGet `building-blocks` (versão `1.3.0`) publicado no GitHub Packages da org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta).
+Biblioteca .NET 8 compartilhada pelos serviços do sistema FIAP X. Pacote NuGet `building-blocks` (versão `1.4.0`) publicado no GitHub Packages da org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta).
 
 Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
