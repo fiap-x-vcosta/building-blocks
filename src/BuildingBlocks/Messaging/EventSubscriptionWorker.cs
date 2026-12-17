@@ -39,6 +39,8 @@ public sealed partial class EventSubscriptionWorker<TData>(
                         await transport.NegativeAcknowledgeAsync(subscriptionId, message.Id, stoppingToken);
                     }
                 }
+
+                break;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
