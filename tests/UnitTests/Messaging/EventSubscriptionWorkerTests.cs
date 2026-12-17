@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using BuildingBlocks.Events;
 using BuildingBlocks.Messaging;
 using Microsoft.Extensions.Logging;
@@ -196,6 +197,79 @@ public class EventSubscriptionWorkerTests
         Assert.Single(transport.Nacked);
     }
 
+    [Fact]
+    public async Task ExecuteAsync_RetriesSubscribeAfterTransientFailure()
+    {
+        const string subscriptionId = "sub-retry-subscribe";
+        var transport = new FlakySubscribeTransport(failuresBeforeSuccess: 1);
+        transport.BindSubscription(TopicIds.CancelamentoSolicitado, subscriptionId);
+        var logger = new CapturingLogger<EventSubscriptionWorker<CancelamentoSolicitadoData>>();
+        var handler = new RecordingCancelamentoHandler();
+
+        var worker = new EventSubscriptionWorker<CancelamentoSolicitadoData>(
+            transport,
+            handler,
+            new RecordingTracePropagator(),
+            subscriptionId,
+            logger);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        var run = worker.StartAsync(cts.Token);
+
+        await WaitForAsync(
+            () => logger.Entries.Exists(entry =>
+                entry.LogLevel == LogLevel.Error
+                && entry.Message.Contains("interrompido", StringComparison.Ordinal)),
+            TimeSpan.FromSeconds(2));
+
+        await new EventPublisher(transport, new RecordingTracePropagator()).PublishAsync(
+            TopicIds.CancelamentoSolicitado,
+            EventTypes.CancelamentoSolicitado,
+            new CancelamentoSolicitadoData
+            {
+                VideoId = VideoId,
+                UserId = UserId,
+                RequestedAt = DateTimeOffset.UtcNow
+            });
+
+        await WaitForAsync(() => handler.Calls.Count > 0, TimeSpan.FromSeconds(6));
+        await cts.CancelAsync();
+        await run;
+
+        Assert.True(transport.SubscribeAttempts >= 2);
+        Assert.Single(handler.Calls);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_StopsDuringRetryDelayWhenCancelled()
+    {
+        const string subscriptionId = "sub-retry-cancel";
+        var transport = new FlakySubscribeTransport(failuresBeforeSuccess: int.MaxValue);
+        transport.BindSubscription(TopicIds.CancelamentoSolicitado, subscriptionId);
+        var logger = new CapturingLogger<EventSubscriptionWorker<CancelamentoSolicitadoData>>();
+
+        var worker = new EventSubscriptionWorker<CancelamentoSolicitadoData>(
+            transport,
+            new RecordingCancelamentoHandler(),
+            new RecordingTracePropagator(),
+            subscriptionId,
+            logger);
+
+        using var cts = new CancellationTokenSource();
+        var run = worker.StartAsync(cts.Token);
+
+        await WaitForAsync(
+            () => logger.Entries.Exists(entry =>
+                entry.LogLevel == LogLevel.Error
+                && entry.Message.Contains("interrompido", StringComparison.Ordinal)),
+            TimeSpan.FromSeconds(2));
+
+        await cts.CancelAsync();
+        await run;
+
+        Assert.True(transport.SubscribeAttempts >= 1);
+    }
+
     private static async Task WaitForAsync(Func<bool> condition, TimeSpan timeout)
     {
         var deadline = DateTime.UtcNow + timeout;
@@ -271,6 +345,58 @@ public class EventSubscriptionWorkerTests
             Assert.True(subscriptions.TryGetValue(subscriptionId, out var channel));
             channel.Writer.TryComplete();
         }
+    }
+
+    private sealed class FlakySubscribeTransport : IPubSubTransport
+    {
+        private readonly InMemoryPubSubTransport _inner = new();
+        private int _failuresRemaining;
+
+        public FlakySubscribeTransport(int failuresBeforeSuccess)
+        {
+            _failuresRemaining = failuresBeforeSuccess;
+        }
+
+        public int SubscribeAttempts { get; private set; }
+
+        public void BindSubscription(string topicId, string subscriptionId) =>
+            _inner.BindSubscription(topicId, subscriptionId);
+
+        public Task PublishAsync(
+            string topicId,
+            string data,
+            IReadOnlyDictionary<string, string> attributes,
+            CancellationToken cancellationToken) =>
+            _inner.PublishAsync(topicId, data, attributes, cancellationToken);
+
+        public async IAsyncEnumerable<PubSubMessage> SubscribeAsync(
+            string subscriptionId,
+            [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            SubscribeAttempts++;
+            if (_failuresRemaining > 0)
+            {
+                _failuresRemaining--;
+                throw new InvalidOperationException("subscribe transient failure");
+            }
+
+            await foreach (var message in _inner.SubscribeAsync(subscriptionId, cancellationToken))
+            {
+                yield return message;
+            }
+        }
+
+        public Task AcknowledgeAsync(
+            string subscriptionId,
+            string messageId,
+            CancellationToken cancellationToken) =>
+            _inner.AcknowledgeAsync(subscriptionId, messageId, cancellationToken);
+
+        public Task NegativeAcknowledgeAsync(
+            string subscriptionId,
+            string messageId,
+            CancellationToken cancellationToken) =>
+            _inner.NegativeAcknowledgeAsync(subscriptionId, messageId, cancellationToken);
     }
 
     private sealed class CapturingLogger<T> : ILogger<T>
