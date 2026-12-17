@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using Google.Api.Gax;
 using Google.Cloud.PubSub.V1;
 using Google.Protobuf;
+using Grpc.Core;
 using Microsoft.Extensions.Options;
 
 namespace BuildingBlocks.Messaging;
@@ -65,6 +66,23 @@ public sealed class GooglePubSubTransport(IOptions<PubSubOptions> options) : IPu
             catch (OperationCanceledException)
             {
                 yield break;
+            }
+            catch (RpcException ex) when (
+                ex.StatusCode is StatusCode.DeadlineExceeded
+                    or StatusCode.Unavailable
+                    or StatusCode.Cancelled
+                && !cancellationToken.IsCancellationRequested)
+            {
+                try
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    yield break;
+                }
+
+                continue;
             }
 
             if (response.ReceivedMessages.Count == 0)

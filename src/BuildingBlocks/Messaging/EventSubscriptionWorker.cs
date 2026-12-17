@@ -16,23 +16,41 @@ public sealed partial class EventSubscriptionWorker<TData>(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await foreach (var message in transport.SubscribeAsync(subscriptionId, stoppingToken))
+        while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                await ProcessMessageAsync(message, stoppingToken);
-                await transport.AcknowledgeAsync(subscriptionId, message.Id, stoppingToken);
+                await foreach (var message in transport.SubscribeAsync(subscriptionId, stoppingToken))
+                {
+                    try
+                    {
+                        await ProcessMessageAsync(message, stoppingToken);
+                        await transport.AcknowledgeAsync(subscriptionId, message.Id, stoppingToken);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        using (LogEnrichment.Push(
+                                   correlationId: TryGetCorrelationId(message.Attributes),
+                                   eventName: ObservabilityEventNames.MensageriaMensagemProcessamentoFalhou))
+                        {
+                            LogProcessingFailed(logger, message.Id, subscriptionId, ex);
+                        }
+
+                        await transport.NegativeAcknowledgeAsync(subscriptionId, message.Id, stoppingToken);
+                    }
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                using (LogEnrichment.Push(
-                           correlationId: TryGetCorrelationId(message.Attributes),
-                           eventName: ObservabilityEventNames.MensageriaMensagemProcessamentoFalhou))
+                LogSubscriptionLoopFailed(logger, subscriptionId, ex);
+                try
                 {
-                    LogProcessingFailed(logger, message.Id, subscriptionId, ex);
+                    await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
                 }
-
-                await transport.NegativeAcknowledgeAsync(subscriptionId, message.Id, stoppingToken);
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
             }
         }
     }
@@ -91,6 +109,15 @@ public sealed partial class EventSubscriptionWorker<TData>(
     private static partial void LogProcessingFailed(
         ILogger logger,
         string messageId,
+        string subscriptionId,
+        Exception exception);
+
+    [LoggerMessage(
+        EventId = 2,
+        Level = LogLevel.Error,
+        Message = "Loop de subscription Pub/Sub {SubscriptionId} interrompido; nova tentativa em breve")]
+    private static partial void LogSubscriptionLoopFailed(
+        ILogger logger,
         string subscriptionId,
         Exception exception);
 }
